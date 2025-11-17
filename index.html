@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <meta name="theme-color" content="#03040a">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dark Star — Weekly Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#03040a; /* very dark */
+      --panel: rgba(255,255,255,0.04);
+      --muted: rgba(255,255,255,0.18);
+      --accent: #7aa2ff;
+      --glass: rgba(255,255,255,0.03);
+      --radius:14px;
+      --glass-2: rgba(255,255,255,0.02);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;color:#e8f0ff;background:var(--bg);}
+
+    /* full-star background using uploaded image + subtle overlay */
+    body::before{
+      content:"";
+      position:fixed;inset:0;z-index:-3;
+      background-image: url('/mnt/data/A_digital_image_of_a_weekly_planner_features_a_dar.png');
+      background-size:cover;background-position:center center;opacity:0.92;filter:brightness(0.6) contrast(1.05);
+    }
+    /* subtle moving star-layer (CSS) */
+    .stars{position:fixed;inset:0;z-index:-2;background:transparent;pointer-events:none}
+    .stars:after{content:"";position:absolute;inset:-50% ;background-image:radial-gradient(white 1px, transparent 1px);background-size:6px 6px;opacity:0.03;transform:translate3d(0,0,0) scale(4);filter:blur(0.6px);animation: drift 60s linear infinite}
+    @keyframes drift{from{transform:translateY(0) scale(3)} to{transform:translateY(-1200px) scale(3)}}
+
+    /* Layout */
+    .app{display:flex;min-height:100vh;gap:28px;padding:28px}
+    .sidebar{width:260px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:16px;padding:22px;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.04)}
+    .brand{font-weight:700;letter-spacing:2px;color:#dfe9ff;margin-bottom:14px}
+    .nav{display:flex;flex-direction:column;gap:8px}
+    .nav button{background:transparent;border:none;color:var(--muted);padding:12px 10px;border-radius:10px;text-align:left;cursor:pointer;font-weight:600}
+    .nav button.active{background:linear-gradient(90deg, rgba(122,162,255,0.12), rgba(122,162,255,0.06));color:#eaf2ff;box-shadow:0 6px 18px rgba(122,162,255,0.06)}
+    .nav button:hover{color:#fff}
+
+    .sidebar .footer{margin-top:auto;color:var(--muted);font-size:13px}
+    .switch{display:inline-flex;gap:8px;align-items:center;margin-top:12px}
+    .theme-toggle{padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);cursor:pointer;background:transparent;color:var(--muted)}
+
+    .main{flex:1;display:flex;flex-direction:column;gap:18px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .title{font-size:20px;font-weight:700;color:#eef6ff}
+    .controls{display:flex;gap:10px;align-items:center}
+    .btn{background:linear-gradient(180deg,var(--accent),#5f8ef8);border:none;color:white;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:700;box-shadow:0 6px 18px rgba(122,162,255,0.12)}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);padding:8px 12px;border-radius:10px}
+
+    .panel{background:var(--panel);border-radius:14px;padding:18px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 30px rgba(2,8,23,0.6)}
+
+    /* Weekly grid */
+    .week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:14px}
+    .day{padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));min-height:160px;display:flex;flex-direction:column}
+    .day .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .day .name{font-weight:700;color:#eaf2ff}
+    .day .date{font-size:13px;color:var(--muted)}
+    .tasks{display:flex;flex-direction:column;gap:8px;flex:1;overflow:auto;padding-right:4px}
+    .task{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,0.02);padding:8px;border-radius:8px}
+    .task input[type=text]{flex:1;background:transparent;border:none;color:#eaf2ff;outline:none}
+    .task .prio{width:12px;height:12px;border-radius:50%}
+    .prio.low{background:#4caf50}
+    .prio.med{background:#ffc107}
+    .prio.high{background:#ff5252}
+    .add{margin-top:10px}
+
+    /* Monthly calendar */
+    .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+    .cal-day{min-height:90px;padding:8px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.02)}
+    .cal-day .num{font-weight:700;color:#eef6ff}
+
+    /* notes & goals layout */
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    textarea{width:100%;height:260px;background:transparent;border:1px dashed rgba(255,255,255,0.04);padding:12px;border-radius:10px;color:#eef6ff}
+    .list{display:flex;flex-direction:column;gap:8px}
+    .goal{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:rgba(255,255,255,0.02)}
+
+    /* responsive */
+    @media (max-width:1000px){.week-grid{grid-template-columns:repeat(4,1fr)}.two-col{grid-template-columns:1fr}.sidebar{display:none}.app{padding:14px}}
+    @media (max-width:700px){.week-grid{grid-template-columns:repeat(2,1fr)}.topbar{flex-direction:column;align-items:flex-start}}
+
+    /* scrollbar small */
+    ::-webkit-scrollbar{height:8px;width:8px}
+    ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.03);border-radius:6px}
+
+  .mobile-nav{
+      display:none;
+      position:fixed;bottom:0;left:0;right:0;
+      height:60px;
+      background:rgba(0,0,0,0.45);
+      backdrop-filter:blur(10px);
+      border-top:1px solid rgba(255,255,255,0.08);
+      display:flex;justify-content:space-around;align-items:center;
+      z-index:20;
+    }
+    .mobile-nav button{
+      background:transparent;border:none;color:#cfd8ff;font-weight:600;font-size:14px;
+    }
+    .mobile-nav button.active{color:#7aa2ff;text-shadow:0 0 10px #7aa2ff}
+
+    @media (max-width:1000px){ .mobile-nav{display:flex;} }
+
+    </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="app">
+    <aside class="sidebar panel">
+      <div class="brand">DARK STAR</div>
+      <nav class="nav">
+        <button class="nav-btn active" data-page="weekly">Weekly</button>
+        <button class="nav-btn" data-page="monthly">Monthly</button>
+        <button class="nav-btn" data-page="notes">Notes</button>
+        <button class="nav-btn" data-page="goals">Goals</button>
+      </nav>
+
+      <div style="margin-top:18px">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Export</div>
+        <button class="ghost" id="save-pdf">Save as PDF</button>
+        <button class="ghost" id="save-img" style="margin-left:8px">Save as Image</button>
+      </div>
+
+      <div class="footer" style="margin-top:18px">Local-only • Saved to your browser</div>
+    </aside>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav">
+      <button data-page="weekly" class="mnav-btn active">Weekly</button>
+      <button data-page="monthly" class="mnav-btn">Month</button>
+      <button data-page="notes" class="mnav-btn">Notes</button>
+      <button data-page="goals" class="mnav-btn">Goals</button>
+    </nav>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="title" style="width:100%;text-align:center;text-shadow:0 0 12px #7aa2ff, 0 0 22px #7aa2ff, 0 0 32px #7aa2ff;">WEEKLY PLANNER</div>
+        <div class="controls">
+          <button class="btn" id="new-week">New Week</button>
+          <button class="ghost" id="clear-all">Clear All</button>
+        </div>
+      </div>
+
+      <section id="weekly" class="page panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div style="color:var(--muted)">Drag & drop tasks between days. Click priority dot to change.</div>
+          <div style="color:var(--muted);font-size:13px">Week of <span id="week-label"></span></div>
+        </div>
+        <div class="week-grid" id="week-grid"></div>
+      </section>
+
+      <section id="monthly" class="page panel" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="ghost" id="prev-month">‹</button>
+            <div id="month-label" style="font-weight:700;color:#eef6ff"></div>
+            <button class="ghost" id="next-month">›</button>
+          </div>
+        </div>
+        <div class="calendar" id="calendar-grid"></div>
+      </section>
+
+      <section id="notes" class="page panel" style="display:none">
+        <div class="two-col">
+          <div>
+            <div style="font-weight:700;margin-bottom:8px;color:#eef6ff">Notes</div>
+            <textarea id="notes-area" placeholder="Write notes... (saved automatically)"></textarea>
+          </div>
+          <div>
+            <div style="font-weight:700;margin-bottom:8px;color:#eef6ff">Quick ideas</div>
+            <textarea id="ideas-area" placeholder="Ideas, links, thoughts..."></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section id="goals" class="page panel" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="font-weight:700;color:#eef6ff">Goals</div>
+          <div style="color:var(--muted);font-size:13px">Track progress</div>
+        </div>
+        <div class="list" id="goals-list"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <input id="new-goal" placeholder="Add goal..." style="flex:1;padding:10px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:#eef6ff">
+          <button class="btn" id="add-goal">Add</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Libraries (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    // --- Utilities ---
+    function q(sel, root=document){return root.querySelector(sel)}
+    function qa(sel, root=document){return Array.from(root.querySelectorAll(sel))}
+
+    // --- Pages ---
+    qa('.nav-btn').forEach(btn=>btn.addEventListener('click', ()=>{
+      qa('.nav-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      showPage(btn.dataset.page)
+    }))
+
+    function showPage(name){
+      qa('.page').forEach(p=>p.style.display='none');
+      q('#'+name).style.display='block';
+    }
+
+    // --- State ---
+    const STORAGE_KEY = 'dark-star-planner-v1';
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    if(!state.weeks) state.weeks = {}; // weekKey -> data
+    if(!state.currentWeek) state.currentWeek = weekKeyFromDate(new Date());
+
+    // --- Week helpers ---
+    function weekKeyFromDate(d){
+      const monday = new Date(d);
+      const day = (monday.getDay()+6)%7; // 0 = mon
+      monday.setDate(monday.getDate()-day);
+      return monday.toISOString().slice(0,10); // YYYY-MM-DD for monday
+    }
+
+    function weekDates(mondayKey){
+      const monday = new Date(mondayKey);
+      return Array.from({length:7}).map((_,i)=>{const dd=new Date(monday);dd.setDate(monday.getDate()+i);return dd});
+    }
+
+    // --- Render week ---
+    const weekGrid = q('#week-grid');
+    function renderWeek(){
+      weekGrid.innerHTML='';
+      const key = state.currentWeek;
+      const dates = weekDates(key);
+      q('#week-label').textContent = dates[0].toLocaleDateString();
+      if(!state.weeks[key]) state.weeks[key] = {days: Array.from({length:7}).map(()=>[]) };
+
+      dates.forEach((d, idx)=>{
+        const dayData = state.weeks[key].days[idx] || [];
+        const dayEl = document.createElement('div'); dayEl.className='day';
+        dayEl.innerHTML = `
+          <div class="head"><div class="name">${d.toLocaleDateString(undefined,{weekday:'short'})}</div><div class="date">${d.getDate()}</div></div>
+          <div class="tasks" data-day="${idx}"></div>
+          <div class="add"><button class="ghost" data-add="${idx}">+ Add Task</button></div>
+        `;
+        weekGrid.appendChild(dayEl);
+        const tasksRoot = dayEl.querySelector('.tasks');
+        dayData.forEach(t=>tasksRoot.appendChild(renderTask(t)));
+
+        // allow drop
+        tasksRoot.addEventListener('dragover', e=>e.preventDefault());
+        tasksRoot.addEventListener('drop', e=>{
+          const id = e.dataTransfer.getData('text/taskid');
+          const parts = id.split(':');
+          const from = parseInt(parts[0]), idxFrom = parseInt(parts[1]);
+          moveTask(state.currentWeek, from, idxFrom, idx);
+        });
+
+        dayEl.querySelector('[data-add]').addEventListener('click', ()=>{
+          state.weeks[key].days[idx].push({text:'New task',done:false,prio:'low'});
+          saveState(); renderWeek();
+        });
+      });
+    }
+
+    function renderTask(task){
+      const el = document.createElement('div'); el.className='task'; el.setAttribute('draggable',true);
+      el.innerHTML = `<div class="prio ${task.prio}"></div><input type="checkbox" ${task.done? 'checked':''}><input type="text" value="${escapeHtml(task.text)}">`;
+      // events
+      el.querySelector('input[type=text]').addEventListener('input', e=>{
+        task.text = e.target.value; saveState();
+      });
+      el.querySelector('input[type=checkbox]').addEventListener('change', e=>{task.done = e.target.checked; saveState();});
+      el.querySelector('.prio').addEventListener('click', function(){
+        if(task.prio==='low') task.prio='med'; else if(task.prio==='med') task.prio='high'; else task.prio='low';
+        saveState(); renderWeek();
+      });
+
+      el.addEventListener('dragstart', function(e){
+        const parent = el.closest('.day');
+        const dayIndex = Array.from(parent.parentElement.children).indexOf(parent);
+        const taskIndex = Array.from(parent.querySelectorAll('.task')).indexOf(el);
+        e.dataTransfer.setData('text/taskid', dayIndex+':'+taskIndex);
+        setTimeout(()=>el.style.opacity='0.4');
+      });
+      el.addEventListener('dragend', function(){el.style.opacity='1'});
+      return el;
+    }
+
+    function moveTask(weekKey, fromDay, fromIdx, toDay){
+      if(fromDay===toDay) return; // nothing
+      const arr = state.weeks[weekKey].days;
+      const [task] = arr[fromDay].splice(fromIdx,1);
+      arr[toDay].push(task);
+      saveState(); renderWeek();
+    }
+
+    function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+
+    // --- Save / Load ---
+    function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function loadState(){ const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); if(s.weeks) state = s; }
+
+    // --- Calendar ---
+    let currentMonthDate = new Date();
+    function renderMonth(){
+      const grid = q('#calendar-grid'); grid.innerHTML='';
+      const start = new Date(currentMonthDate.getFullYear(), currentMonthDate.getMonth(),1);
+      const monthStartDay = (start.getDay()+6)%7; // monday=0
+      const daysInMonth = new Date(currentMonthDate.getFullYear(), currentMonthDate.getMonth()+1,0).getDate();
+      // fill blanks
+      for(let i=0;i<monthStartDay;i++) grid.appendChild(emptyCal());
+      for(let d=1; d<=daysInMonth; d++){
+        const cell = document.createElement('div'); cell.className='cal-day'; cell.innerHTML=`<div class="num">${d}</div>`;
+        grid.appendChild(cell);
+      }
+      q('#month-label').textContent = currentMonthDate.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+    }
+    function emptyCal(){const e=document.createElement('div');e.className='cal-day';e.style.visibility='hidden';return e}
+
+    // --- Notes & Goals ---
+    q('#notes-area').addEventListener('input', ()=>{state.notes = q('#notes-area').value; saveState();});
+    q('#ideas-area').addEventListener('input', ()=>{state.ideas = q('#ideas-area').value; saveState();});
+    function renderNotes(){ q('#notes-area').value = state.notes || ''; q('#ideas-area').value = state.ideas || ''; }
+
+    function renderGoals(){ const list = q('#goals-list'); list.innerHTML=''; (state.goals||[]).forEach((g,i)=>{
+      const el=document.createElement('div'); el.className='goal'; el.innerHTML=`<input type=checkbox ${g.done? 'checked':''}><div style="flex:1">${escapeHtml(g.text)}</div><button class=ghost data-i=${i}>Delete</button>`;
+      el.querySelector('input[type=checkbox]').addEventListener('change', e=>{g.done=e.target.checked; saveState(); renderGoals();});
+      el.querySelector('button').addEventListener('click', ()=>{state.goals.splice(i,1); saveState(); renderGoals();});
+      list.appendChild(el);
+    }); }
+
+    q('#add-goal').addEventListener('click', ()=>{
+      const val = q('#new-goal').value.trim(); if(!val) return; state.goals = state.goals || []; state.goals.push({text:val,done:false}); q('#new-goal').value=''; saveState(); renderGoals();
+    });
+
+    // --- Exports ---
+    q('#save-img').addEventListener('click', ()=>{
+      html2canvas(q('.main'), {scale:2, backgroundColor: '#03040a'}).then(canvas=>{
+        const url = canvas.toDataURL('image/png');
+        const a=document.createElement('a'); a.href=url; a.download='dark-star-planner.png'; a.click();
+      });
+    });
+
+    q('#save-pdf').addEventListener('click', async ()=>{
+      // capture
+      const canvas = await html2canvas(q('.main'), {scale:2,backgroundColor:null});
+      const img = canvas.toDataURL('image/png');
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({orientation:'portrait',unit:'px',format:[canvas.width,canvas.height]});
+      pdf.addImage(img,'PNG',0,0,canvas.width,canvas.height);
+      pdf.save('dark-star-planner.pdf');
+    });
+
+    // --- Controls ---
+    q('#new-week').addEventListener('click', ()=>{ state.currentWeek = weekKeyFromDate(new Date()); if(!state.weeks[state.currentWeek]) state.weeks[state.currentWeek] = {days: Array.from({length:7}).map(()=>[])}; saveState(); renderWeek(); });
+    q('#clear-all').addEventListener('click', ()=>{ if(confirm('Clear ALL saved planner data?')){ localStorage.removeItem(STORAGE_KEY); state={weeks:{},currentWeek:weekKeyFromDate(new Date())}; renderAll(); }});
+
+    q('#prev-month').addEventListener('click', ()=>{ currentMonthDate.setMonth(currentMonthDate.getMonth()-1); renderMonth(); });
+    q('#next-month').addEventListener('click', ()=>{ currentMonthDate.setMonth(currentMonthDate.getMonth()+1); renderMonth(); });
+
+    // move between pages via nav
+
+// --- Mobile Bottom Nav ---
+qa('.mnav-btn').forEach(btn => btn.addEventListener('click', () => {
+  qa('.mnav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  showPage(btn.dataset.page);
+}));
+
+    // --- Persistence and initial render ---
+    function renderAll(){ renderWeek(); renderMonth(); renderNotes(); renderGoals(); }
+    loadState(); renderAll();
+
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('service-worker.js');
+      });
+    }
+  </script>
+</body>
+</html>
